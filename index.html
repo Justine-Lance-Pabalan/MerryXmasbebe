@@ -63,7 +63,8 @@ function ch(t,px,py,size,color,a){
 // marigolds: x, y from the tie, size
 const M = [[0,-235,1.25],[-78,-190,1],[80,-195,1.05],[-40,-118,.95],[48,-112,.9],[-112,-112,.75],[116,-118,.75]];
 // small companion flowers
-const T = [[-45,-285,"#fff6e9"],[50,-290,"#c9a7ff"],[-125,-215,"#c9a7ff"],[132,-222,"#fff6e9"],[-148,-155,"#8ecae6"],[150,-160,"#ff8fab"],[5,-158,"#fff6e9"],[-92,-265,"#ff8fab"],[98,-268,"#8ecae6"],[0,-310,"#ff8fab"]];
+const T = [];
+const B = [[-48,-285],[46,-290],[-126,-222],[130,-228],[-148,-152],[150,-156],[2,-165],[-92,-268],[96,-270],[0,-315]];
 
 function stem(hx,hy){
   for(let k=0;k<=.95;k+=.08){
@@ -129,6 +130,12 @@ function kiss(t){
     x.globalAlpha = 1-k; ch("♥",345+Math.sin(k*8+i)*8,46-k*34,14,"#ff5c8a"); x.globalAlpha = 1;
   }
 }
+const RUNNER = [
+ String.raw`   __________`,
+ String.raw`  /    ^    ^\ `,
+ String.raw` |     0    0 \ `,
+ String.raw`/_/ /  )_____( )\ `,
+ String.raw`\/_/__________/\_\ `];
 const FRAMES = [
 [String.raw`   __________`,
  String.raw`  /  __^    ^\ `,
@@ -141,15 +148,42 @@ const FRAMES = [
  String.raw`/_/ /__)    (  )/ /`,
  String.raw`\_|____|\__/___/_/`]
 ];
-function bunny(t){   // the runner: your two frames
-  const left = -OX/S - 290, right = (W-OX)/S + 10;
-  const px = still ? 10 : left + (t*90) % (right-left);
-  const step = Math.floor(t*6)%2, py = 440 - (step ? 5 : 0);
+let rx = null, ry = 440, last = 0, owUntil = 0, owAt = 0;
+function bunny(t,ms){
+  const left = -OX/S - 150, right = (W-OX)/S + 10, dt = Math.min(ms-last,50)/1000; last = ms;
+  const ow = ms < owUntil;
+  if(rx===null) rx = still ? 10 : left;
+  if(!ow && !still){ rx += 90*dt; if(rx>right){ rx = left; play("darwin"); } }
+  if(owAt && !ow){ rx -= 35; owAt = 0; }          // carry on from where he landed
+  const k = ow ? Math.min((ms-owAt)/350,1) : 0;   // little bounce to the left
+  const step = Math.floor(t*6)%2;
+  const px = rx - 35*Math.sin(k*Math.PI/2);
+  ry = 440 - (ow ? Math.sin(k*Math.PI)*18 : step*5);
   x.textAlign = "left";
-  FRAMES[step].forEach((l,i)=>ch(l,px,py+i*14,13,"#b9fbc0"));
+  (ow ? RUNNER : FRAMES[step]).forEach((l,i)=>ch(l,px,ry+i*14,13,"#b9fbc0"));
+  const msg = ow ? [".------.","|  ow  |","<------'"] : [".--------------.","| im on my way |","<--------------'"];
+  msg.forEach((l,i)=>ch(l,px+155,ry-30+i*14,13,"#ffd166"));
   x.textAlign = "center";
-  [".--------------.","| im on my way |","<--------------'"].forEach((l,i)=>{
-    x.textAlign="left"; ch(l,px+155,py-30+i*14,13,"#ffd166"); x.textAlign="center"; });
+}
+const AC = window.AudioContext || window.webkitAudioContext, ac = AC ? new AC() : null, snd = {};
+let music = false, saidAt = -1e9;
+const fallen = {};
+if(ac) ["bgm","maw","barf","firework","darwin","ow"].forEach(n=>{
+  const get = ext => fetch(n+ext).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no)));
+  get(".mp3").catch(()=>get(".m4a")).then(b=>{ snd[n]=b; startMusic(); }).catch(()=>{});
+});
+function play(n,loop){
+  if(!snd[n] || ac.state!=="running") return false;
+  const src=ac.createBufferSource(), g=ac.createGain();
+  src.buffer=snd[n]; src.loop=!!loop; g.gain.value=n==="bgm"?.4:1;
+  src.connect(g).connect(ac.destination); src.start(); return true;
+}
+function startMusic(){ if(!music && play("bgm",true)) music=true; }
+function drop(p,i,ms){
+  if(!(i in fallen)) return p;
+  const a = (ms-fallen[i])/1000;
+  return [p[0]+Math.sin(a*5+i)*Math.min(a,1)*14, p[1]+420*a*a];
 }
 function draw(ms){
   const t = still ? 0 : ms/1000;
@@ -162,16 +196,24 @@ function draw(ms){
   x.globalAlpha=1; sparks = sparks.filter(p=>p.life>0); kisses = kisses.filter(k=>k.life>0);
   snow(t);
   x.translate(OX,OY); x.scale(S,S);
-  bunny(t);
+  bunny(t,ms);
   const sway = (f,i)=>[190+f[0]+Math.sin(t*1.3+i*.7)*6, 420+f[1]+Math.cos(t*1.1+i)*3];
   const tp = T.map(sway), mp = M.map(sway);
   [...tp,...mp].forEach(p=>stem(p[0],p[1]));
   for(let k=0;k<14;k++) ch(k%2?"\\\\//":"//\\\\",190+(k-6.5)*19,355+(k%3)*16,14,"#8fd694");
-  tp.forEach((p,i)=>{
+    tp.forEach((q,i)=>{ const p=drop(q,i,ms);
     for(let k=0;k<6;k++){ const a=k/6*6.283+t*.3; ch("o",p[0]+Math.cos(a)*10,p[1]+Math.sin(a)*10,13,T[i][2]); }
     ch("*",p[0],p[1],13,"#ffd166");
   });
-  mp.forEach((p,i)=>marigold(p[0],p[1],M[i][2],t));
+  // blue baby's breath
+  B.forEach((f,i)=>{
+    const [bx,by]=sway(f,i+7);
+    stem(bx,by);
+    const [fx,fy]=drop([bx,by],M.length+i,ms);
+    [[0,0],[-11,-5],[10,-7],[-7,9],[9,8],[0,-13],[15,3],[-15,4]].forEach(([dx,dy],k)=>
+      ch(k%3?"✿":"*",fx+dx,fy+dy,11,k%2?"#60a5fa":"#93c5fd"));
+  });
+  mp.forEach((q,i)=>{ const p=drop(q,i,ms); marigold(p[0],p[1],M[i][2],t); });
   for(let r=0;r<9;r++){
     const half = r<2 ? 34+r*4 : 22+(r-2)*9;
     for(let px=-half;px<=half;px+=10) ch((r+Math.round(px/10))%2?"/":"\\",190+px,407+r*13,15,"#e7c9a0");
@@ -182,36 +224,44 @@ function draw(ms){
   ch(TITLE[1].slice(0,cut2),190,76,13,"#fff6e9"); ch(TITLE[1].slice(cut2+1),190,94,13,"#fff6e9");
   kiss(t);
   cat(t,ms);
+  if(ms-saidAt<2000){ ch(".---------------------.",190,128,13,"#ffd166"); ch("| hala ka nasira mo |",190,143,13,"#ffd166"); ch("'---------v-----------'",190,158,13,"#ffd166"); }
   ch(MESSAGE[0],190,678,13,"#aab6d6"); ch(MESSAGE[1],190,695,13,"#aab6d6");
   if(letterAt){ const k=Math.min((ms-letterAt)/700,1);
-    ch("✉",190+125*k,630+20*k-Math.sin(k*3.14)*60,20+28*k,"#c084fc",k*6.28);
-    if(k===1) ch("open me",315,678,11,"#ffd166"); }
+    ch("✉",190+125*k,630-60*k-Math.sin(k*3.14)*60,20+28*k,"#c084fc",k*6.28);
+    if(k===1) ch("open me",315,601,12,"#ffd166"); }
   requestAnimationFrame(draw);
 }
 let letterAt = 0, down = null, rub = 0;
 const at = e=>{ const r=c.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
   return {px,py,x:(px-OX)/S,y:(py-OY)/S}; };
 const onCat = p=>Math.hypot(p.x-190,p.y-600)<85;
+function hit(p){   // nearest flower still on its stem
+  let best=-1, near=1;
+  [...T.map(f=>[f,18]), ...M.map(f=>[f,34*f[2]]), ...B.map(f=>[f,20])].forEach(([f,r],i)=>{
+    const d=Math.hypot(p.x-190-f[0],p.y-420-f[1])/r;
+    if(!(i in fallen) && d<near){ near=d; best=i; }
+  });
+  return best;
+}
 c.addEventListener("pointerdown",e=>{ down={first:at(e),last:at(e),moved:0}; rub=0; });
 c.addEventListener("pointermove",e=>{
   if(!down) return;
   const p=at(e), d=Math.hypot(p.x-down.last.x,p.y-down.last.y);
   down.moved+=d; down.last=p;
-  if(onCat(p) && !letterAt){ rub+=d; if(rub>220){ letterAt=performance.now(); mawUntil=letterAt+1500; } }
+  if(onCat(p) && !letterAt){ rub+=d; if(rub>220){ letterAt=performance.now(); mawUntil=letterAt+1500; play("barf"); } }
 });
 c.addEventListener("pointercancel",()=>down=null);
 c.addEventListener("pointerup",()=>{
   if(!down) return;
   const p=down.first, tap=down.moved<12; down=null;
   if(!tap) return;
-  if(letterAt && Math.hypot(p.x-315,p.y-655)<40) openBox();
-  else if(onCat(p)) mawUntil=performance.now()+1500;
-  else {
-    firework(p.px,p.py);
-    if(M.some(m=>Math.hypot(p.x-190-m[0],p.y-420-m[1])<34*m[2]))
-      for(let i=0;i<16;i++) sparks.push({x:p.px,y:p.py,vx:Math.random()*4-2,vy:-Math.random()*3,life:1,col:"#ffa000",g:"}"});
-  }
+  if(letterAt && Math.hypot(p.x-315,p.y-575)<45) openBox();
+  else if(onCat(p)){ mawUntil=performance.now()+1500; play("maw"); }
+  else if(rx!==null && p.x>rx && p.x<rx+155 && p.y>ry-12 && p.y<ry+68){ if(performance.now()>=owUntil){ owAt=performance.now(); owUntil=owAt+1800; play("ow"); } }
+  else if(hit(p)>=0){ fallen[hit(p)]=saidAt=performance.now(); }
+  else { firework(p.px,p.py); play("firework"); }
 });
+addEventListener("pointerup",()=>{ if(ac) ac.resume().then(startMusic); });
 const box=document.getElementById("box"), env=document.getElementById("env");
 document.getElementById("paper").textContent=LETTER;
 function openBox(){ env.classList.remove("open"); box.hidden=false; }
