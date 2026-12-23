@@ -37,13 +37,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <button id="env" aria-label="Open the envelope"><div class="back"></div><div id="paper"></div><div class="front"></div><div class="flap"></div><div class="r1"></div><div class="r2"></div><div class="bow">୨୧</div><span class="hint">tap to untie</span></button>
 </div>
 <script>
-// Title
+
 const TITLE = ["Merry christmas bebe :))", "something small and simple lng hehe mwaaa"];
 const MESSAGE = ["tap anywhere bebe and see what happens.", "rub mari till she throws up a surprise"];
 //letter
 const LETTER = `Dear bebe,
 
-(message)`;
+(your message here)`;
 
 const c = document.getElementById("c"), x = c.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,7 +62,7 @@ function ch(t,px,py,size,color,a){
 }
 // marigolds: x, y from the tie, size
 const M = [[0,-235,1.25],[-78,-190,1],[80,-195,1.05],[-40,-118,.95],[48,-112,.9],[-112,-112,.75],[116,-118,.75]];
-// small companion flowers
+// smol flowers
 const T = [];
 const B = [[-48,-285],[46,-290],[-126,-222],[130,-228],[-148,-152],[150,-156],[2,-165],[-92,-268],[96,-270],[0,-315]];
 
@@ -148,16 +148,29 @@ const FRAMES = [
  String.raw`/_/ /__)    (  )/ /`,
  String.raw`\_|____|\__/___/_/`]
 ];
-let rx = null, ry = 440, last = 0, owUntil = 0, owAt = 0;
+let rx = null, ry = 440, last = 0, owUntil = 0, owAt = 0, shown = 0;
+let laps = 0, song = null, resumeSong = false;
+function sing(){
+  const src = play("darwin"); if(!src) return;
+  song = src; src.onended = ()=>{ if(song===src) song = null; };
+}
+function poke(){   // every tap push back
+  if(rx===null) return;
+  rx = Math.max(shown, -OX/S+35);
+  owAt = performance.now(); owUntil = owAt+1800;
+  if(song){ song.stop(); song = null; resumeSong = true; }
+  play("ow");
+}
 function bunny(t,ms){
   const left = -OX/S - 150, right = (W-OX)/S + 10, dt = Math.min(ms-last,50)/1000; last = ms;
   const ow = ms < owUntil;
   if(rx===null) rx = still ? 10 : left;
-  if(!ow && !still){ rx += 90*dt; if(rx>right){ rx = left; play("darwin"); } }
-  if(owAt && !ow){ rx -= 35; owAt = 0; }          // carry on from where he landed
-  const k = ow ? Math.min((ms-owAt)/350,1) : 0;   // little bounce to the left
+  if(!ow && !still){ rx += 90*dt; if(rx>right){ rx = left; if(++laps%5===0) sing(); } }
+  if(owAt && !ow){ rx -= 35; owAt = 0; if(resumeSong){ resumeSong = false; sing(); } }          // continue
+  const k = ow ? Math.min((ms-owAt)/350,1) : 0;   // gets pushed
   const step = Math.floor(t*6)%2;
   const px = rx - 35*Math.sin(k*Math.PI/2);
+  shown = px;
   ry = 440 - (ow ? Math.sin(k*Math.PI)*18 : step*5);
   x.textAlign = "left";
   (ow ? RUNNER : FRAMES[step]).forEach((l,i)=>ch(l,px,ry+i*14,13,"#b9fbc0"));
@@ -177,9 +190,13 @@ function play(n,loop){
   if(!snd[n] || ac.state!=="running") return false;
   const src=ac.createBufferSource(), g=ac.createGain();
   src.buffer=snd[n]; src.loop=!!loop; g.gain.value=n==="bgm"?.4:1;
-  src.connect(g).connect(ac.destination); src.start(); return true;
+  src.connect(g).connect(ac.destination); src.start(); return src;
 }
-function startMusic(){ if(!music && play("bgm",true)) music=true; }
+let sangFirst = false;
+function startMusic(){
+  if(!music && play("bgm",true)) music=true;
+  if(!sangFirst && laps===0 && snd.darwin && ac.state==="running"){ sangFirst=true; sing(); }
+}
 function drop(p,i,ms){
   if(!(i in fallen)) return p;
   const a = (ms-fallen[i])/1000;
@@ -257,7 +274,7 @@ c.addEventListener("pointerup",()=>{
   if(!tap) return;
   if(letterAt && Math.hypot(p.x-315,p.y-575)<45) openBox();
   else if(onCat(p)){ mawUntil=performance.now()+1500; play("maw"); }
-  else if(rx!==null && p.x>rx && p.x<rx+155 && p.y>ry-12 && p.y<ry+68){ if(performance.now()>=owUntil){ owAt=performance.now(); owUntil=owAt+1800; play("ow"); } }
+  else if(rx!==null && p.x>shown && p.x<shown+155 && p.y>ry-12 && p.y<ry+68)poke();
   else if(hit(p)>=0){ fallen[hit(p)]=saidAt=performance.now(); play("fall"); }
   else { firework(p.px,p.py); play("firework"); }
 });
