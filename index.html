@@ -37,13 +37,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <button id="env" aria-label="Open the envelope"><div class="back"></div><div id="paper"></div><div class="front"></div><div class="flap"></div><div class="r1"></div><div class="r2"></div><div class="bow">୨୧</div><span class="hint">tap to untie</span></button>
 </div>
 <script>
-// Change these to personalize
+// Title
 const TITLE = ["Merry christmas bebe :))", "something small and simple lng hehe mwaaa"];
 const MESSAGE = ["tap anywhere bebe and see what happens.", "rub mari till she throws up a surprise"];
-// Write your letter between the backticks
+//letter
 const LETTER = `Dear bebe,
 
-(your message here)`;
+(message)`;
 
 const c = document.getElementById("c"), x = c.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
