@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A bouquet for you</title>
+<meta name="claude:search" content="An animated bouquet made of text characters that sways like flowers in a breeze, with a short message. Marigolds, fireworks and a white cat that says maw when tapped. A digital flower gift for phones.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:#17213a}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#box{position:fixed;inset:0;background:#0b1024ee;font:bold 15px ui-monospace,Menlo,monospace}
+#box[hidden]{display:none}
+#close{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;background:none;border:0;color:#fff;font:32px ui-monospace,monospace;z-index:5}
+#env{position:absolute;left:50%;top:55%;width:280px;height:180px;margin:-90px 0 0 -140px;border:0;padding:0;background:none;font:inherit}
+#env div,#env span{position:absolute;box-sizing:border-box}
+.back{inset:0;background:#5b21b6;border-radius:8px}
+#paper{left:14px;right:14px;top:10px;height:160px;overflow:auto;padding:14px;background:#bfdbfe;color:#172554;white-space:pre-wrap;text-align:left;transition:all .8s .9s}
+.front{inset:0;background:#7c3aed;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);border-radius:8px;transition:opacity .4s 1.4s}
+.flap{left:0;top:0;width:100%;height:55%;background:#9333ea;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .5s .6s,opacity .2s 1s}
+.r1,.r2{background:#f97316;transition:transform .7s,opacity .7s}
+.r1{left:130px;top:-6px;width:20px;height:192px}
+.r2{top:80px;left:-6px;width:292px;height:20px}
+.bow{left:100px;top:66px;width:80px;text-align:center;color:#fb923c;font-size:34px;transition:all .5s}
+.hint{left:0;right:0;top:196px;text-align:center;color:#fff}
+.open .r1{transform:translateY(220px);opacity:0}.open .r2{transform:translateX(320px);opacity:0}
+.open .bow{transform:scale(2) rotate(40deg);opacity:0}
+.open .flap{transform:scaleY(-1);opacity:0}
+.open #paper{top:-200px;height:330px;z-index:3}
+.open .front{opacity:.35}.open .hint{opacity:0}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A swaying marigold bouquet made of text, with fireworks and a white cat"></canvas>
+<div id="box" hidden>
+<button id="close" aria-label="Close letter">×</button>
+<button id="env" aria-label="Open the envelope"><div class="back"></div><div id="paper"></div><div class="front"></div><div class="flap"></div><div class="r1"></div><div class="r2"></div><div class="bow">୨୧</div><span class="hint">tap to untie</span></button>
+</div>
+<script>
+// Change these to personalize
+const TITLE = ["Merry christmas bebe :))", "something small and simple lng hehe mwaaa"];
+const MESSAGE = ["tap anywhere bebe and see what happens.", "tap mari as well"];
+// Write your letter between the backticks
+const LETTER = `Dear bebe,
+
+(your message here)`;
+
+const c = document.getElementById("c"), x = c.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W, H, S, OX, OY, sparks = [], nextBoom = 0, mawUntil = 0;
+function resize(){
+  const d = window.devicePixelRatio || 1;
+  W = c.clientWidth; H = c.clientHeight;
+  c.width = W*d; c.height = H*d;
+  S = Math.min(W/380, H/700); OX = (W-380*S)/2; OY = (H-700*S)/2; DPR = d;
+}
+let DPR = 1;
+function ch(t,px,py,size,color,a){
+  x.save(); x.translate(px,py); x.rotate(a||0);
+  x.font = "bold "+size+"px ui-monospace, Menlo, Consolas, monospace";
+  x.fillStyle = color; x.fillText(t,0,0); x.restore();
+}
+// marigolds: x, y from the tie, size
+const M = [[0,-235,1.25],[-78,-190,1],[80,-195,1.05],[-40,-118,.95],[48,-112,.9],[-112,-112,.75],[116,-118,.75]];
+// small companion flowers
+const T = [[-45,-285,"#fff6e9"],[50,-290,"#c9a7ff"],[-125,-215,"#c9a7ff"],[132,-222,"#fff6e9"],[-148,-155,"#8ecae6"],[150,-160,"#ff8fab"],[5,-158,"#fff6e9"],[-92,-265,"#ff8fab"],[98,-268,"#8ecae6"],[0,-310,"#ff8fab"]];
+
+function stem(hx,hy){
+  for(let k=0;k<=.95;k+=.08){
+    const px = (1-k*k)*190 + k*k*hx;
+    const py = 420 + (hy-420)*k;
+    ch("|",px,py,14,"#5fa866",Math.atan2(hx-190,420-hy)*k);
+  }
+}
+function marigold(hx,hy,s,t){
+  [[34,22,"}","#e8710a"],[25,17,"{","#ff9800"],[16,12,"}","#ffb300"],[8,7,"*","#ffd54f"]].forEach(([r,n,g,col],ring)=>{
+    for(let k=0;k<n;k++){
+      const a = k/n*6.283 + ring*.3 + Math.sin(t+hx)*.08;
+      ch(g,hx+Math.cos(a)*r*s,hy+Math.sin(a)*r*s,15*s,col,a);
+    }
+  });
+  ch("@",hx,hy,12*s,"#ffca28");
+}
+let kisses = [];
+const flakes = Array.from({length:60},()=>({x:Math.random(),y:Math.random(),v:.02+Math.random()*.04,s:8+Math.random()*9}));
+function snow(t){
+  flakes.forEach((f,i)=>ch(i%3?"·":"*", f.x*W+Math.sin(t+i)*10, ((f.y+t*f.v)%1)*H, f.s,"#ffffff"));
+}
+function firework(px,py){
+  kisses.push({x:px,y:py,life:1});
+  const col = ["#a855f7","#ff8c1a","#3b82f6"][Math.random()*3|0];
+  for(let k=0;k<28 && sparks.length<300;k++){
+    const a = k/28*6.283, v = 1+Math.random()*1.6;
+    sparks.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,col,g:k%2?"*":"."});
+  }
+}
+function inCat(px,py){
+  const ear = Math.abs(Math.abs(px-190)-44), top = 527;
+  return ((px-190)/72)**2 + ((py-606)/54)**2 < 1 || (py>top && py<575 && ear < (py-top)*.55);
+}
+function cat(t,now){
+  const maw = now < mawUntil;
+  const out = still ? 2 : [0,1,2,1][Math.floor(t*2.5)%4];
+  // solid white fur built from characters
+  for(let py=528;py<=662;py+=7) for(let px=114;px<=266;px+=6)
+    if(inCat(px,py)) ch("@",px,py,11,"#ffffff");
+  ch("▲",146,552,15,"#ffb6c1"); ch("▲",234,552,15,"#ffb6c1");
+  const dark = "#1c1c2b", blink = t%4 < .15;
+  [164,216].forEach(ex=>{
+    if(blink) ch("—",ex,592,24,dark);
+    else { ch("●",ex,592,34,"#ffb01f"); ch("●",ex,592,20,dark); }
+  });
+  ch("^",190,610,22,"#ff5c8a");
+  ch("=",128,612,18,"#8b90a8"); ch("=",252,612,18,"#8b90a8");
+  if(maw){
+    ch("3",190,625,26,dark,1.5708); ch(">",190,642,24,dark,1.5708);
+    [".-----.","| maw |","'v----'"].forEach((l,i)=>ch(l,315,522+i*16,15,"#ffd166"));
+  } else {
+    ch("'-'-'",190,624,20,dark);
+    if(out) ch("U",190,633+out*4,out===2?24:18,"#ff5c8a");
+  }
+}
+function kiss(t){
+  const p = still ? 2 : Math.floor(t*1.8)%3;
+  const lean = p===2 ? 5 : 0;
+  ch(["( ^ ‿ ^)","( ˘ ε ˘)","( ˘ ³˘)♥"][p],334-lean,62,17,"#ffd1dc",p===2?.12:0);
+  if(!still) for(let i=0;i<3;i++){
+    const k = (t*.5+i/3)%1;
+    x.globalAlpha = 1-k; ch("♥",345+Math.sin(k*8+i)*8,46-k*34,14,"#ff5c8a"); x.globalAlpha = 1;
+  }
+}
+const FRAMES = [
+[String.raw`   __________`,
+ String.raw`  /  __^    ^\ `,
+ String.raw` |  / /0____0 \ `,
+ String.raw`/_ / / )    (  )__`,
+ String.raw`\_______\__/___/__|`],
+[String.raw`   __________`,
+ String.raw`  /    ^    ^\ `,
+ String.raw` |     0____0 \  __`,
+ String.raw`/_/ /__)    (  )/ /`,
+ String.raw`\_|____|\__/___/_/`]
+];
+function bunny(t){   // the runner: your two frames
+  const left = -OX/S - 290, right = (W-OX)/S + 10;
+  const px = still ? 10 : left + (t*90) % (right-left);
+  const step = Math.floor(t*6)%2, py = 440 - (step ? 5 : 0);
+  x.textAlign = "left";
+  FRAMES[step].forEach((l,i)=>ch(l,px,py+i*14,13,"#b9fbc0"));
+  x.textAlign = "center";
+  [".--------------.","| im on my way |","<--------------'"].forEach((l,i)=>{
+    x.textAlign="left"; ch(l,px+155,py-30+i*14,13,"#ffd166"); x.textAlign="center"; });
+}
+function draw(ms){
+  const t = still ? 0 : ms/1000;
+  x.setTransform(DPR,0,0,DPR,0,0); x.clearRect(0,0,W,H);
+  x.textAlign="center"; x.textBaseline="middle";
+  if(!still && ms>nextBoom){ firework(30+Math.random()*(W-60), 40+Math.random()*H*.45); nextBoom = ms+900; }
+  sparks.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=.015; p.life-=.012;
+    x.globalAlpha=Math.max(p.life,0)*.8; ch(p.g,p.x,p.y,14,p.col); });
+  kisses.forEach(k=>{ k.life-=.012; x.globalAlpha=Math.max(k.life,0);  });
+  x.globalAlpha=1; sparks = sparks.filter(p=>p.life>0); kisses = kisses.filter(k=>k.life>0);
+  snow(t);
+  x.translate(OX,OY); x.scale(S,S);
+  bunny(t);
+  const sway = (f,i)=>[190+f[0]+Math.sin(t*1.3+i*.7)*6, 420+f[1]+Math.cos(t*1.1+i)*3];
+  const tp = T.map(sway), mp = M.map(sway);
+  [...tp,...mp].forEach(p=>stem(p[0],p[1]));
+  for(let k=0;k<14;k++) ch(k%2?"\\\\//":"//\\\\",190+(k-6.5)*19,355+(k%3)*16,14,"#8fd694");
+  tp.forEach((p,i)=>{
+    for(let k=0;k<6;k++){ const a=k/6*6.283+t*.3; ch("o",p[0]+Math.cos(a)*10,p[1]+Math.sin(a)*10,13,T[i][2]); }
+    ch("*",p[0],p[1],13,"#ffd166");
+  });
+  mp.forEach((p,i)=>marigold(p[0],p[1],M[i][2],t));
+  for(let r=0;r<9;r++){
+    const half = r<2 ? 34+r*4 : 22+(r-2)*9;
+    for(let px=-half;px<=half;px+=10) ch((r+Math.round(px/10))%2?"/":"\\",190+px,407+r*13,15,"#e7c9a0");
+  }
+  ch(">==<3==<",190,421,19,"#ff4d6d",Math.sin(t*2)*.04);
+  const cut = TITLE[0].indexOf(" bebe"), cut2 = TITLE[1].indexOf(" simple");
+  ch(TITLE[0].slice(0,cut),190,26,21,"#fff6e9"); ch(TITLE[0].slice(cut+1),190,52,21,"#fff6e9");
+  ch(TITLE[1].slice(0,cut2),190,76,13,"#fff6e9"); ch(TITLE[1].slice(cut2+1),190,94,13,"#fff6e9");
+  kiss(t);
+  cat(t,ms);
+  ch(MESSAGE[0],190,678,13,"#aab6d6"); ch(MESSAGE[1],190,695,13,"#aab6d6");
+  if(letterAt){ const k=Math.min((ms-letterAt)/700,1);
+    ch("✉",190+125*k,630+20*k-Math.sin(k*3.14)*60,20+28*k,"#c084fc",k*6.28);
+    if(k===1) ch("open me",315,678,11,"#ffd166"); }
+  requestAnimationFrame(draw);
+}
+let letterAt = 0, down = null, rub = 0;
+const at = e=>{ const r=c.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  return {px,py,x:(px-OX)/S,y:(py-OY)/S}; };
+const onCat = p=>Math.hypot(p.x-190,p.y-600)<85;
+c.addEventListener("pointerdown",e=>{ down={first:at(e),last:at(e),moved:0}; rub=0; });
+c.addEventListener("pointermove",e=>{
+  if(!down) return;
+  const p=at(e), d=Math.hypot(p.x-down.last.x,p.y-down.last.y);
+  down.moved+=d; down.last=p;
+  if(onCat(p) && !letterAt){ rub+=d; if(rub>220){ letterAt=performance.now(); mawUntil=letterAt+1500; } }
+});
+c.addEventListener("pointercancel",()=>down=null);
+c.addEventListener("pointerup",()=>{
+  if(!down) return;
+  const p=down.first, tap=down.moved<12; down=null;
+  if(!tap) return;
+  if(letterAt && Math.hypot(p.x-315,p.y-655)<40) openBox();
+  else if(onCat(p)) mawUntil=performance.now()+1500;
+  else {
+    firework(p.px,p.py);
+    if(M.some(m=>Math.hypot(p.x-190-m[0],p.y-420-m[1])<34*m[2]))
+      for(let i=0;i<16;i++) sparks.push({x:p.px,y:p.py,vx:Math.random()*4-2,vy:-Math.random()*3,life:1,col:"#ffa000",g:"}"});
+  }
+});
+const box=document.getElementById("box"), env=document.getElementById("env");
+document.getElementById("paper").textContent=LETTER;
+function openBox(){ env.classList.remove("open"); box.hidden=false; }
+document.getElementById("close").onclick=()=>box.hidden=true;
+env.onclick=()=>env.classList.add("open");
+addEventListener("resize",resize);
+resize(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
