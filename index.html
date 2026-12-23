@@ -168,7 +168,7 @@ function bunny(t,ms){
 const AC = window.AudioContext || window.webkitAudioContext, ac = AC ? new AC() : null, snd = {};
 let music = false, saidAt = -1e9;
 const fallen = {};
-if(ac) ["bgm","maw","barf","firework","darwin","ow"].forEach(n=>{
+if(ac) ["bgm","maw","barf","firework","darwin","ow","fall","unwrap","letter"].forEach(n=>{
   const get = ext => fetch(n+ext).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); })
     .then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no)));
   get(".mp3").catch(()=>get(".m4a")).then(b=>{ snd[n]=b; startMusic(); }).catch(()=>{});
@@ -224,7 +224,7 @@ function draw(ms){
   ch(TITLE[1].slice(0,cut2),190,76,13,"#fff6e9"); ch(TITLE[1].slice(cut2+1),190,94,13,"#fff6e9");
   kiss(t);
   cat(t,ms);
-  if(ms-saidAt<2000){ ch(".---------------------.",190,128,13,"#ffd166"); ch("| hala ka nasira mo |",190,143,13,"#ffd166"); ch("'---------v-----------'",190,158,13,"#ffd166"); }
+  if(ms-saidAt<2000){ [".-------.","|hala ka|","|nasira |","|  mo   |","<-------'"].forEach((l,i)=>ch(l,(W-OX)/S-38,348+i*15,13,"#c084fc")); }
   ch(MESSAGE[0],190,678,13,"#aab6d6"); ch(MESSAGE[1],190,695,13,"#aab6d6");
   if(letterAt){ const k=Math.min((ms-letterAt)/700,1);
     ch("✉",190+125*k,630-60*k-Math.sin(k*3.14)*60,20+28*k,"#c084fc",k*6.28);
@@ -258,7 +258,7 @@ c.addEventListener("pointerup",()=>{
   if(letterAt && Math.hypot(p.x-315,p.y-575)<45) openBox();
   else if(onCat(p)){ mawUntil=performance.now()+1500; play("maw"); }
   else if(rx!==null && p.x>rx && p.x<rx+155 && p.y>ry-12 && p.y<ry+68){ if(performance.now()>=owUntil){ owAt=performance.now(); owUntil=owAt+1800; play("ow"); } }
-  else if(hit(p)>=0){ fallen[hit(p)]=saidAt=performance.now(); }
+  else if(hit(p)>=0){ fallen[hit(p)]=saidAt=performance.now(); play("fall"); }
   else { firework(p.px,p.py); play("firework"); }
 });
 addEventListener("pointerup",()=>{ if(ac) ac.resume().then(startMusic); });
@@ -266,7 +266,10 @@ const box=document.getElementById("box"), env=document.getElementById("env");
 document.getElementById("paper").textContent=LETTER;
 function openBox(){ env.classList.remove("open"); box.hidden=false; }
 document.getElementById("close").onclick=()=>box.hidden=true;
-env.onclick=()=>env.classList.add("open");
+env.onclick=()=>{
+  if(env.classList.contains("open")) return;
+  env.classList.add("open"); play("unwrap"); setTimeout(()=>play("letter"),900);
+};
 addEventListener("resize",resize);
 resize(); requestAnimationFrame(draw);
 </script>
