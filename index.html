@@ -38,24 +38,24 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </div>
 <script>
 
-const TITLE = ["Merry christmas bebe :))", "something small and simple lng hehe mwaaa"];
+const TITLE = ["Merry Christmas bebe :))", "something small and simple lng hehe mwaaa"];
 const MESSAGE = ["tap anywhere bebe and see what happens.", "rub mari till she throws up a surprise"];
 //letter
 const LETTER = `Dear bebe,
 
 Merry Christmas!!! hehe idk which one una mo binasa eto or ung sa tree m but all i wanna say is thank you for being one of the reasons my 2026 was great or even 
-the best year of my life.
-Last christmas I didn't think we'd get this close to each other, let alone be bebes HAHGDHASGDHA. HAHA lng tawa ko dun sa tree di kasi kasya 
-eh HGSHDGASHDGASH but im glad we did get this close and I cherish every single moment with you.
-I dont really wanna make this long but thank you for being the prettiest, cutest, hottest, most beautiful, smartest, kindest, most caring, 
-coolest, wittiest, wost hard working, best singer in da world bebe, tangina lahat na!!! But ayun, i saw something similar lng din like this from ur reposts dati
-HASGDHASGDHA SO I THOUGHT, what if I made u a simple one for xmas since u didnt want gifts, well i gave u the lego spidergwen na butt aun HGHDGAHD. I made
-something simple and personalized lng since di ko pa un kaya and SORI N AGAD, i asked for help din sa ai sorry n ok, but guide lng un kasi i really wanted to
-make this my own and I didnt wanna half bake this by making ai make it for me so I made most of it po tlga hehe. Well 1 day of work lng po sha since ive been 
-busy tas natakot paq kasi sabi m di ka papaload HASGHDGASH KAINISSS BUT AUNN AGAIN. Fave phraase eh, but aunnn. So aunn, I hoped u like it bebe :> nag eenjoy ka 
-na siguro dan rn sa mindoro, hehe enjou lng po kau!!! I hope and wish we get to make even more memories po hehe :)). More fun gala with u next year!!! tugtog, 
-valo, movies, and hopefully we get to have more dates na and even hangouts with marga and ur other friends!!! General lng po messsages ko since public to 
-HASGDHASGH but aun. Merry Christmas again bebe, I love youuu, MWAAA`;
+the best year of my life. 
+Last christmas I didn't think we'd get this close to each other, let alone be bebes HAHGDHASGDHA. HAHA lng tawa ko dun sa tree di kasi 
+kasya eh HGSHDGASHDGASH but im glad we did get this close and I cherish every single moment with you. I dont really wanna make this long but thank you for being 
+the prettiest, cutest, hottest, most beautiful, smartest, kindest, most caring, coolest, wittiest, wost hard working, best singer in da world bebe, tangina lahat 
+na!!! But ayun, i saw something similar lng din like this from ur reposts dati HASGDHASGDHA SO I THOUGHT, what if I made u a simple one for xmas since u didnt want 
+gifts, well i gave u the lego spidergwen na butt aun HGHDGAHD. I made something simple and personalized lng since di ko pa un kaya and SORI N AGAD, i asked for help 
+din sa ai sorry n ok, but guide lng un kasi i really wanted to make this my own and I didnt wanna half bake this by making ai make it for me so I made most of it po 
+tlga hehe. Well 1 day of work lng po sha since ive been busy tas natakot paq kasi sabi m di ka papaload HASGHDGASH KAINISSS BUT AUNN AGAIN. Fave phraase eh, but 
+aunnn. So aunn, I hoped u like it bebe :> nag eenjoy ka na siguro dan rn sa mindoro, hehe enjou lng po kau!!! I hope and wish we get to make even more memories po 
+hehe :)). More fun gala with u next year!!! tugtog, valo, movies, and hopefully we get to have more dates na and even hangouts with marga and ur other friends!!! 
+General lng po messsages ko since public to HASGDHASGH but aun. 
+Merry Christmas again bebe, I love youuu, MWAAA`;
 
 const c = document.getElementById("c"), x = c.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -177,7 +177,7 @@ function bunny(t,ms){
   const left = -OX/S - 150, right = (W-OX)/S + 10, dt = Math.min(ms-last,50)/1000; last = ms;
   const ow = ms < owUntil;
   if(rx===null) rx = still ? 10 : left;
-  if(!ow && !still){ rx += 90*dt; if(rx>right){ rx = left; if(++laps%5===0) sing(); } }
+  if(!ow && !still){ rx += 90*dt; if(rx>right){ rx = left; if(++laps%10===0) sing(); } }
   if(owAt && !ow){ rx -= 35; owAt = 0; if(resumeSong){ resumeSong = false; sing(); } }          // continue
   const k = ow ? Math.min((ms-owAt)/350,1) : 0;   // gets pushed
   const step = Math.floor(t*6)%2;
